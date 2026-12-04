@@ -1,0 +1,33 @@
+name: Build Custom OpenWrt
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Image Builder
+        run: |
+          wget -q https://downloads.openwrt.org/releases/25.12.6/targets/ramips/mt7621/openwrt-imagebuilder-25.12.6-ramips-mt7621.Linux-x86_64.tar.xz
+          tar -xf openwrt-imagebuilder-25.12.6-ramips-mt7621.Linux-x86_64.tar.xz
+          
+      - name: Inject Files and Build
+        run: |
+          cd openwrt-imagebuilder-25.12.6-ramips-mt7621.Linux-x86_64
+          # Копируем вашу папку files внутрь сборщика
+          cp -r ../files .
+          
+          # Запускаем сборку с нашими пакетами
+          make image PROFILE="xiaomi_mi-router-4a-gigabit" \
+          PACKAGES="luci ucode ucode-mod-fs ucode-mod-uci ucode-mod-ubus kmod-nft-tproxy kmod-tun ip-full ca-bundle zram-swap -odhcp6c -odhcpd-ipv6only -ppp -ppp-mod-pppoe" \
+          FILES="files"
+          
+      - name: Upload Firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenWrt-Firmware
+          path: openwrt-imagebuilder-25.12.6-ramips-mt7621.Linux-x86_64/bin/targets/ramips/mt7621/*sysupgrade.bin
